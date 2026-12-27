@@ -1,9 +1,22 @@
-"""AdaBoost nhị phân. Nhãn và dự đoán nội bộ đều thuộc {-1, +1}."""
+"""AdaBoost cho hai lớp -1 và +1.
+
+Nguồn tham khảo code
+
+Cao Minh Hiếu, Viblo, mục 2.2–2.3. Cách tính lỗi, alpha và cập nhật trọng số.
+https://viblo.asia/p/adaboost-buoc-di-dau-cua-boosting-gAm5yrGwKdb
+
+GeeksforGeeks, mục 3–4. Vòng lặp huấn luyện và cách cộng phiếu của các cây.
+https://www.geeksforgeeks.org/machine-learning/implementing-the-adaboost-algorithm-from-scratch/
+
+Princeton COS 226, Multiplicative Weights, trang 23–25. Bản rút gọn (lecture).
+https://www.cs.princeton.edu/courses/archive/spring26/cos226/lectures/99MultiplicativeWeights.pdf
+"""
 
 from dataclasses import dataclass
-from math import log
 
 import numpy as np
+
+TOL = 1e-12
 
 
 @dataclass(frozen=True)
@@ -18,41 +31,46 @@ class Stump:
 
 
 class StumpSearch:
-    """Sắp xếp một lần, sau đó tìm cây có lỗi có trọng số nhỏ nhất mỗi vòng."""
-
     def __init__(self, X):
         self.columns = []
-        # Khi hòa, ưu tiên cột có chỉ số lớn hơn, rồi ngưỡng nhỏ hơn.
+        # Nếu hòa, ưu tiên cột cuối như trục y trong ví dụ ở trang 25.
         for j in reversed(range(X.shape[1])):
             order = np.argsort(X[:, j], kind="stable")
             values = X[order, j]
             cuts = np.flatnonzero(values[:-1] < values[1:])
             lo, hi = values[cuts], values[cuts + 1]
             mid = lo / 2 + hi / 2
-            # Nếu làm tròn tới hi, dùng lo để vẫn tách được hai giá trị.
             thresholds = np.where(mid < hi, mid, lo)
-            # Ngưỡng vô cùng cho phép xét cả hai dự đoán hằng.
-            self.columns.append((j, order, np.append(cuts, len(X) - 1),
-                                 np.append(thresholds, np.inf)))
+
+            # Ngưỡng cuối cho phép dự đoán cùng một nhãn cho mọi mẫu.
+            cuts = np.append(cuts, len(X) - 1)
+            thresholds = np.append(thresholds, np.inf)
+            self.columns.append((j, order, cuts, thresholds))
 
     def best(self, y, weights):
-        signed = weights * y
-        neg = weights[y == -1].sum()
-        pos = weights[y == 1].sum()
+        positive = weights * (y == 1)
+        negative = weights * (y == -1)
+        total_pos, total_neg = positive.sum(), negative.sum()
         best_error = np.inf
         best_stump = None
-        tol = 1e-12  # Bỏ qua nhiễu làm tròn khi hai cách chia hòa nhau.
+
         for j, order, cuts, thresholds in self.columns:
-            # balance = tổng trọng số dương trừ tổng trọng số âm ở bên trái.
-            balance = np.cumsum(signed[order])[cuts]
-            # Nếu nhánh trái đoán -1 thì sai ở mẫu dương trái và mẫu âm phải.
-            errors = np.column_stack((neg + balance, pos - balance))
-            minimum = errors.min()
-            if minimum < best_error - tol:
-                k = np.flatnonzero(errors <= minimum + tol)[0]
-                idx, side = divmod(int(k), 2)
-                best_stump = Stump(j, float(thresholds[idx]), (-1, 1)[side])
-                best_error = minimum
+            left_pos = np.cumsum(positive[order])[cuts]
+            left_neg = np.cumsum(negative[order])[cuts]
+
+            # Nếu nhánh trái đoán -1, cây sai ở mẫu dương trái và mẫu âm phải.
+            error_minus = left_pos + (total_neg - left_neg)
+            error_plus = left_neg + (total_pos - left_pos)
+            errors = np.minimum(error_minus, error_plus)
+            error = errors.min()
+            if error >= best_error - TOL:
+                continue
+
+            i = np.flatnonzero(errors <= error + TOL)[0]
+            label = -1 if error_minus[i] <= error + TOL else 1
+            best_stump = Stump(j, float(thresholds[i]), label)
+            best_error = error
+
         return best_stump
 
 
@@ -65,8 +83,6 @@ class Round:
 
 
 class AdaBoost:
-    """Hai quy tắc cập nhật dùng chung một cách tìm cây quyết định một tầng."""
-
     def __init__(self, variant="standard", n_rounds=101):
         if variant not in ("lecture", "standard"):
             raise ValueError("variant must be 'lecture' or 'standard'")
@@ -76,57 +92,57 @@ class AdaBoost:
         self.n_rounds = n_rounds
 
     def fit(self, X, y):
-        X, y = np.asarray(X, dtype=float), np.asarray(y)
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y)
         if X.ndim != 2 or not X.size or not np.isfinite(X).all():
             raise ValueError("X must be a nonempty finite matrix")
         if y.shape != (len(X),) or not np.isin(y, [-1, 1]).all():
             raise ValueError("one label in {-1, +1} is required per row")
 
         search = StumpSearch(X)
-        weights = np.full(len(y), 1.0 / len(y))
+        weights = np.full(len(y), 1 / len(y))
         self.rounds_ = []
         self.n_features_ = X.shape[1]
+
         for _ in range(self.n_rounds):
             stump = search.best(y, weights)
-            wrong = stump.predict(X) != y
+            prediction = stump.predict(X)
+            wrong = prediction != y
             error = float(weights[wrong].sum())
 
             if self.variant == "lecture":
-                # Trang 24: nhân đôi ở mẫu sai, mỗi cây một phiếu.
                 alpha = 1.0
-                factor = 2.0
+                weights[wrong] *= 2
+            elif error >= 0.5 - TOL:
+                break
+            elif error == 0:
+                # Cây hoàn hảo quyết định kết quả, tránh tính log(1/0).
+                alpha = 1 + sum(r.alpha for r in self.rounds_)
+                self.rounds_.append(Round(stump, error, alpha, weights))
+                break
             else:
-                if error >= 0.5 - 1e-12:
-                    break
-                if error == 0:
-                    # Giới hạn alpha -> +vô cùng: cây hoàn hảo quyết định kết quả.
-                    alpha = 1.0 + sum(r.alpha for r in self.rounds_)
-                    self.rounds_.append(Round(stump, error, alpha, weights))
-                    break
-                factor = (1 - error) / error
-                alpha = 0.5 * log(factor)
+                alpha = 0.5 * np.log((1 - error) / error)
+                weights *= np.exp(-alpha * y * prediction)
 
-            # Nhân riêng mẫu sai với exp(2*alpha) ở bản chuẩn tương đương
-            # nhân mọi mẫu với exp(-alpha*y*h) rồi chuẩn hóa.
-            weights = weights * np.where(wrong, factor, 1.0)
             weights /= weights.sum()
-            self.rounds_.append(Round(stump, error, alpha, weights))
+            self.rounds_.append(Round(stump, error, alpha, weights.copy()))
+
         return self
 
-    def staged_predict(self, X, *, uniform=False):
-        """Dự đoán sau từng vòng. uniform=True để tách tác động của lá phiếu."""
+    def _votes(self, X, uniform=False):
         X = np.asarray(X, dtype=float)
         if X.ndim != 2 or X.shape[1] != self.n_features_ or not np.isfinite(X).all():
             raise ValueError("invalid prediction matrix")
-        scores = np.zeros(len(X))
         for step in self.rounds_:
-            vote = 1.0 if uniform else step.alpha
-            scores += vote * step.stump.predict(X)
-            yield np.where(scores > 0, 1, -1)
+            alpha = 1 if uniform else step.alpha
+            yield alpha * step.stump.predict(X)
 
     def predict(self, X):
-        # Hòa phiếu (kể cả khi chưa có cây hữu ích) trả về -1.
-        prediction = np.full(len(X), -1)
-        for stage in self.staged_predict(X):
-            prediction = stage
-        return prediction
+        scores = sum(self._votes(X), np.zeros(len(X)))
+        return np.where(scores > 0, 1, -1)
+
+    def staged_predict(self, X, *, uniform=False):
+        scores = np.zeros(len(X))
+        for vote in self._votes(X, uniform):
+            scores += vote
+            yield np.where(scores > 0, 1, -1)

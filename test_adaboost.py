@@ -32,17 +32,25 @@ class TestAdaBoost(unittest.TestCase):
 
     def test_standard_exponential_update(self):
         model = AdaBoost("standard", 12).fit(self.X, self.y)
+        self.assertEqual(len(model.rounds_), 12)
         weights = np.ones(len(self.y)) / len(self.y)
         total = np.zeros(len(self.y))
-        for step in model.rounds_:
+        stages = model.staged_predict(self.X)
+        for step, stage in zip(model.rounds_, stages, strict=True):
             pred = step.stump.predict(self.X)
-            error = weights[pred != self.y].sum()
-            self.assertAlmostEqual(step.alpha, .5 * np.log((1 - error) / error))
-            weights *= np.exp(-step.alpha * self.y * pred)
+            wrong = pred != self.y
+            error = weights[wrong].sum()
+            self.assertAlmostEqual(step.error, error)
+
+            # Kiểm tra công thức mũ bằng cách chỉ tăng trọng số các mẫu sai.
+            ratio = (1 - error) / error
+            self.assertAlmostEqual(step.alpha, .5 * np.log(ratio))
+            weights[wrong] *= ratio
             weights /= weights.sum()
             np.testing.assert_allclose(step.weights_after, weights)
-            self.assertAlmostEqual(weights[pred != self.y].sum(), .5)
+            self.assertAlmostEqual(step.weights_after[wrong].sum(), .5)
             total += step.alpha * pred
+            np.testing.assert_array_equal(stage, np.where(total > 0, 1, -1))
         np.testing.assert_array_equal(model.predict(self.X), np.where(total > 0, 1, -1))
 
     def test_stump_matches_exhaustive_search(self):

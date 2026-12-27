@@ -55,238 +55,246 @@
 \fontsize{11.8}{15.6}\selectfont
 \pdfbookmark[1]{Thử nghiệm AdaBoost}{intro}
 {\sffamily\bfseries\fontsize{29}{34}\selectfont\color{ink}Thử nghiệm AdaBoost\par}
-{\sffamily\large\color{teal}So sánh cách cập nhật trọng số và bỏ phiếu trong phân loại nhị phân\par}
+{\sffamily\large\color{teal}So sánh phiên bản trong bài giảng Princeton với AdaBoost chuẩn\par}
 \vspace{3pt}
 
-AdaBoost huấn luyện các cây nối tiếp nhau. Sau mỗi vòng, mẫu mà cây vừa
-đoán sai có ảnh hưởng lớn hơn đến cây tiếp theo. Thí nghiệm đặt câu hỏi liệu
-quy tắc nhân đôi trọng số và đếm phiếu trong bài giảng \emph{Multiplicative
-Weights} \src{1} có đạt kết quả gần với AdaBoost chuẩn hay không.
+Bản AdaBoost rút gọn trong bài giảng \emph{Multiplicative Weights} \src{1}
+cho mỗi cây một phiếu và nhân đôi trọng số của những mẫu mà cây vừa phân loại
+sai. Với AdaBoost chuẩn \src{2}\,\src{3}, cả trọng số của cây lẫn mức tăng
+trọng số của mẫu đều phụ thuộc vào lỗi của cây ở vòng đó.
 
-Một cây quyết định chỉ có một nút chia đạt độ chính xác kiểm tra trung bình
-84,94\% trên Banknote và 79,43\% trên Ionosphere. Khi kết hợp 101 cây bằng
-AdaBoost chuẩn, kết quả tăng lên \textbf{99,55\%} và \textbf{89,43\%}.
-Bản rút gọn trong bài giảng Princeton \src{1} đạt 99,48\% và 88,86\%.
-Chênh lệch giữa hai bản ở mốc này chỉ tương ứng với một và hai lỗi trên
-toàn bộ dự đoán kiểm tra của từng bộ dữ liệu.
+Với 5 cây trên Banknote, bản rút gọn phân loại sai 133 trong 1\,348 mẫu,
+còn bản chuẩn sai 78 mẫu. Với 101 cây, số lỗi lần lượt là 7 và 6.
+\textbf{Hai bản chỉ còn chênh nhau một lỗi.}
+Ở mốc này, độ chính xác trung bình của bản chuẩn đạt 99,55\% trên Banknote
+và 89,43\% trên Ionosphere.
 
-\subhead{Số cây ảnh hưởng thế nào đến độ chính xác?}
+\subhead{Độ chính xác theo số cây}
 \includegraphics[width=\linewidth]{results/curves.png}
-\note{\labeltext{Hình 1.} Trung bình trên năm phần kiểm tra. Các điểm đánh dấu ứng với
-$T=1,3,5,11,21,51,101$. Đường nối đi qua mọi mốc lẻ. Hai biểu đồ dùng cùng thang đứng
-để so sánh mức tăng giữa hai bộ dữ liệu.}
+\note{\labeltext{Hình 1.} Mỗi đường biểu diễn tỉ lệ dự đoán đúng trung bình trên năm lượt
+kiểm tra. Đường nối đi qua các vòng lẻ từ 1 đến 101. Trục ngang dùng thang logarit
+để dễ quan sát những vòng đầu.}
 
-\subhead{Công việc đã thực hiện}
-Dự án cài đặt bộ học yếu và hai cách kết hợp cây bằng Python và NumPy,
-kiểm tra từng vòng bằng ví dụ tám điểm ở trang 25 của bài giảng, sau đó
-đối chiếu với \texttt{AdaBoostClassifier} của scikit-learn. Cả tám kiểm thử
-đều đạt, trong đó có phép đối chiếu bộ tìm ngưỡng với tìm kiếm vét cạn
-và kiểm tra công thức cập nhật trọng số bằng hàm mũ.
+\subhead{Phạm vi thí nghiệm}
+Cả hai phiên bản trong \texttt{adaboost.py} đều dùng cây quyết định một tầng
+(\emph{decision stump}) và cùng một cách tìm ngưỡng. Ví dụ tám điểm ở trang 25
+của bài giảng giúp kiểm tra từng bước tính. Thí nghiệm trên hai bộ dữ liệu UCI
+đo riêng ảnh hưởng của cách bỏ phiếu và so sánh hai phiên bản này với
+\texttt{AdaBoostClassifier} của scikit-learn.
 
-\subhead{Dữ liệu dùng để đánh giá}
+\subhead{Dữ liệu sau khi loại các dòng trùng}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\thd{Bộ dữ liệu UCI} & \thd{Số cột đặc trưng} & \thd{Mẫu gốc} & \thd{Trùng} & \thd{Còn lại} & \thd{Âm / dương}\\
+\thd{Bộ dữ liệu UCI} & \thd{Số đặc trưng} & \thd{Số dòng gốc} & \thd{Đã loại} & \thd{Còn lại} & \thd{Âm / dương}\\
 \midrule
 Banknote \src{4}   & 4  & 1\,372 & 24 & 1\,348 & 738 / 610\\
 Ionosphere \src{5} & 34 & 351    & 1  & 350    & 125 / 225\\
 \bottomrule
 \end{tabular*}
 
-Banknote mô tả ảnh tiền giấy bằng bốn đặc trưng thống kê, với lớp dương là
-nhãn \texttt{1}. Ionosphere mô tả tín hiệu radar, với lớp dương là \texttt{g}
-(tín hiệu tốt) và lớp âm là \texttt{b}. Cả hai bộ đều đủ giá trị. Chương trình
-giữ lần xuất hiện đầu tiên của mỗi dòng trước khi chia tập để tránh đưa cùng
-một mẫu vào cả tập huấn luyện và tập kiểm tra.
+Banknote gồm bốn đặc trưng thống kê trích từ ảnh tiền giấy. Nhãn \texttt{1}
+là lớp dương. Với tín hiệu radar trong Ionosphere, lớp dương là \texttt{g}
+(tốt), lớp âm là \texttt{b} (xấu). Trước khi chia dữ liệu, \texttt{load\_dataset}
+chỉ giữ lần xuất hiện đầu tiên của mỗi dòng để các bản sao của cùng một
+mẫu không rơi vào cả tập huấn luyện lẫn tập kiểm tra.
 
 \newpage
-\pagetitle{01}{Từ bài giảng đến mã nguồn}
+\pagetitle{01}{Hai cách cài đặt AdaBoost}
 
-\subhead{Mỗi vòng học một ngưỡng}
-Ở trang 23--24, bài giảng \src{1} dùng cây quyết định một tầng
-(\emph{decision stump}). Cây so sánh một đặc trưng $x_j$ với ngưỡng $\theta$.
-Nếu $x_j\leq\theta$ thì cây trả về nhãn $s$, ngược lại trả về $-s$.
-Mã đổi nhãn $0,1$ thành $-1,+1$ để hai lớp bỏ phiếu theo hai hướng đối nhau.
+\subhead{Chọn cây ở mỗi vòng}
+Cây quyết định một tầng chỉ so sánh một đặc trưng với một ngưỡng \src{1}.
+Chẳng hạn, cây đầu tiên trong ví dụ tám điểm dự đoán $+1$ nếu $x\leq 1{,}5$
+và $-1$ nếu $x>1{,}5$.
 
-Với $n$ mẫu, cả hai bản khởi tạo $w_i^{(1)}=1/n$. Tại vòng $t$, chương trình
-chọn cây $h_t$ có tổng trọng số của các mẫu sai nhỏ nhất. Vì tổng trọng số bằng
-1, việc này tương đương tối đa hóa độ chính xác có trọng số. Đặt
+Với $n$ mẫu huấn luyện, ban đầu mỗi mẫu có trọng số $w_i^{(1)}=1/n$.
+Ở vòng $t$, \texttt{StumpSearch} xét từng đặc trưng, từng ngưỡng và cả hai
+cách gán nhãn cho hai nhánh. Thuật toán chọn cây $h_t$ có \emph{lỗi có trọng số}
+nhỏ nhất. Với $x_i$ là dữ liệu của mẫu thứ $i$ và $y_i$ là nhãn thật, lỗi này bằng
 \[
-   m_i = \mathbf{1}\{h_t(x_i)\ne y_i\},\qquad
-   \varepsilon_t = \sum_{i=1}^{n} w_i^{(t)} m_i.
+   \varepsilon_t = \sum_{i:\,h_t(x_i)\ne y_i} w_i^{(t)}.
 \]
-Khác với bài toán chuyên gia ở đầu bài giảng, trọng số ở đây gắn với
-\emph{mẫu huấn luyện}. Khi mẫu bị phân loại sai, trọng số tương đối của nó tăng,
-khiến lỗi trên mẫu đó có ảnh hưởng lớn hơn đến việc chọn cây kế tiếp.
+Theo cách tính này, sai một mẫu có trọng số $0{,}2$ tương đương với
+sai hai mẫu có trọng số $0{,}1$ mỗi mẫu.
 
-\subhead{Hai quy tắc cập nhật và bỏ phiếu}
+Vì thứ tự các giá trị trong từng cột không đổi giữa các vòng,
+\texttt{StumpSearch} chỉ cần sắp xếp $d$ cột đặc trưng một lần, mất $O(dn\log n)$.
+Ở mỗi vòng, hàm \texttt{best} dùng tổng trọng số tích lũy theo lớp để xét
+các trung điểm giữa hai giá trị liên tiếp khác nhau trong $O(dn)$.
+Hàm cũng xét trường hợp cây gán cùng một nhãn cho mọi mẫu.
+
+\subhead{Cập nhật trọng số và dự đoán}
+Trọng số $w_i$ của \emph{mẫu} ảnh hưởng đến việc chọn cây ở vòng tiếp theo.
+Trọng số $\alpha_t$ của \emph{cây} quyết định mức đóng góp của cây đó vào
+dự đoán chung. Bảng dưới mô tả một vòng khi $0<\varepsilon_t<1/2$.
+Tham số \texttt{n\_rounds} đặt số vòng tối đa $T$.
+
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
 \toprule
-\thd{Thành phần} & \thd{Bản rút gọn, trang 24 \src{1}} & \thd{AdaBoost chuẩn \src{2}\,\src{3}}\\
+\thd{Thao tác} & \thd{Bản rút gọn \src{1}} & \thd{Bản chuẩn \src{2}\,\src{3}}\\
 \midrule
-Hệ số nhân mẫu sai $r_t$ & $2$ & $(1-\varepsilon_t)/\varepsilon_t$\\
-Phiếu của cây $a_t$ & $1$ & $\frac{1}{2}\ln r_t$\\
-Quyết định & Đa số thông thường & Đa số có trọng số\\
-Điều kiện dừng & Sau $T$ vòng & Tối đa $T$ vòng, có dừng sớm\\
-Mã trong \texttt{AdaBoost.fit} & \texttt{variant="lecture"} & \texttt{variant="standard"}\\
+Chế độ trong \texttt{AdaBoost} & \texttt{lecture} & \texttt{standard}\\
+Trọng số cây $\alpha_t$ & $1$ & $\frac{1}{2}\ln((1-\varepsilon_t)/\varepsilon_t)$\\
+Nếu cây dự đoán đúng & Giữ nguyên $w_i$ & Nhân $w_i$ với $e^{-\alpha_t}$\\
+Nếu cây dự đoán sai & Nhân $w_i$ với $2$ & Nhân $w_i$ với $e^{\alpha_t}$\\
+Số vòng & Đúng $T$ vòng & Tối đa $T$ vòng\\
 \bottomrule
 \end{tabular*}
 
-Cả hai bản giữ nguyên trọng số mẫu đúng trước khi chuẩn hóa. Với các hệ số
-trong bảng và $K$ cây thực sự đã học, công thức cập nhật và dự đoán chung là
+Cuối mỗi vòng, \texttt{fit} chia từng trọng số mẫu cho tổng trọng số để tổng mới bằng 1.
+Khi mô hình đã học được $K$ cây, \texttt{predict} cộng phiếu của các cây đó
+và trả về $-1$ nếu hai lớp hòa nhau.
 \[
-  w_i^{(t+1)} =
-  \frac{w_i^{(t)} r_t^{m_i}}{\sum_k w_k^{(t)} r_t^{m_k}},
-  \qquad H(x)=\operatorname{sign}\!\left(\sum_{t=1}^{K}a_t h_t(x)\right).
+ S(x)=\sum_{t=1}^{K}\alpha_t h_t(x), \qquad
+ \widehat{y}(x)=
+ \begin{cases}
+   +1 & \text{nếu } S(x)>0,\\
+   -1 & \text{nếu } S(x)\leq 0.
+ \end{cases}
 \]
-Trong bản chuẩn, nhân mọi trọng số với $\exp(-a_t y_i h_t(x_i))$ như ở
-\src{3} và \src{7} rồi chia cùng cho $\exp(-a_t)$ cho hệ số $1$ ở mẫu đúng và
-$\exp(2a_t)=r_t$ ở mẫu sai. Phép chuẩn hóa triệt tiêu thừa số chung.
-Khi $0<\varepsilon_t<1/2$, nhóm mẫu vừa bị đoán sai nhận đúng một nửa
-tổng trọng số ở vòng sau.
 
-\subhead{Các quyết định khi cài đặt}
-\texttt{StumpSearch} sắp xếp từng cột một lần, xét trung điểm giữa hai giá trị
-khác nhau liên tiếp theo cả hai chiều gán nhãn và xét cả dự đoán hằng.
-Tổng tích lũy cho phép tính lỗi của mọi ngưỡng trong $O(nd)$ mỗi vòng
-sau bước sắp xếp $O(dn\log n)$, với $d$ là số đặc trưng.
-
-Nếu $\varepsilon_t=0$, bản chuẩn cho cây hoàn hảo số phiếu lớn hơn tổng
-phiếu trước đó rồi dừng. Nếu $\varepsilon_t\geq 1/2$ trong sai số $10^{-12}$,
-bản chuẩn dừng trước khi thêm cây. Khi tổng phiếu bằng 0, cả hai bản chọn $-1$.
-Trên hai bộ dữ liệu UCI, cả hai bản đều học đủ 101 cây trong mỗi lượt.
+\subhead{Khi nào bản chuẩn dừng sớm?}
+Nếu $\varepsilon_t=0$, mã đặt $\alpha_t$ bằng tổng trọng số các cây trước
+đó cộng 1 rồi dừng. Cây không mắc lỗi sẽ quyết định dự đoán cuối cùng.
+Nếu $\varepsilon_t\geq 0{,}5-10^{-12}$, mã dừng trước khi thêm cây.
+Trong thí nghiệm trên hai bộ UCI, cả hai phiên bản đều học đủ 101 cây
+ở cả năm lượt.
 
 \newpage
-\pagetitle{02}{Trọng số của cây đến từ đâu?}
+\pagetitle{02}{Cách tính trọng số của cây}
 
-\subhead{Từ hàm mất mát mũ đến hệ số bỏ phiếu}
-Bài viết của Cao Minh Hiếu trên Viblo \src{7} giải thích cách chọn hệ số
-$a_t$ (ký hiệu $\alpha_t$ trong bài). Giữ cố định cây $h_t$ vừa học và thử
-một hệ số $a$. Mỗi mẫu đúng đóng góp $w_i^{(t)}e^{-a}$ vào hàm mất mát
-của vòng này, mỗi mẫu sai đóng góp $w_i^{(t)}e^a$. Vì hai nhóm có tổng
-trọng số lần lượt là $1-\varepsilon_t$ và $\varepsilon_t$, ta cần tối thiểu hóa
+\subhead{Từ hàm mất mát đến $\alpha_t$}
+Cố định cây $h_t$ vừa học và gọi $a$ là trọng số cần tìm cho cây này.
+Với nhãn $y_i$ và dự đoán $h_t(x_i)$ cùng thuộc $\{-1,+1\}$, tích
+$y_i h_t(x_i)$ bằng $+1$ khi cây dự đoán đúng và $-1$ khi cây dự đoán sai.
+Trong hàm mất mát mũ (\emph{exponential loss}), hai nhóm mẫu lần lượt
+nhận hệ số $e^{-a}$ và $e^a$ \src{3}\,\src{7}.
+
+Các mẫu bị phân loại sai chiếm tổng trọng số $\varepsilon_t$, phần còn lại
+chiếm $1-\varepsilon_t$. Gộp các số hạng theo hai nhóm, ta được
 \[
-  L_t(a)=(1-\varepsilon_t)e^{-a}+\varepsilon_t e^a.
+ L_t(a)=\sum_i w_i^{(t)} e^{-a y_i h_t(x_i)}
+       =(1-\varepsilon_t)e^{-a}+\varepsilon_t e^a.
 \]
-Với $0<\varepsilon_t<1/2$, đạo hàm bậc hai $L_t''(a)=L_t(a)>0$.
-Do đó nghiệm của $L_t'(a)=0$ là điểm cực tiểu duy nhất. Tại đó, hai
-nhóm đóng góp bằng nhau và ta có
+Khi $0<\varepsilon_t<1/2$, hàm này có đạo hàm bậc hai
+$L_t''(a)=L_t(a)>0$. Giải phương trình $L_t'(a)=0$ cho ta giá trị
+duy nhất làm $L_t$ nhỏ nhất \src{7}.
 \[
-  (1-\varepsilon_t)e^{-a_t}=\varepsilon_t e^{a_t}
-  \quad\Longrightarrow\quad
-  a_t=\frac{1}{2}\ln\!\left(\frac{1-\varepsilon_t}{\varepsilon_t}\right).
+   (1-\varepsilon_t)e^{-\alpha_t}=\varepsilon_t e^{\alpha_t}
+   \quad\Longrightarrow\quad
+   \alpha_t=\frac{1}{2}\ln\!\left(\frac{1-\varepsilon_t}{\varepsilon_t}\right).
 \]
-Cây có lỗi càng gần $1/2$ thì phiếu của nó càng nhẹ. Hệ số nhân tương đối
-giữa mẫu sai và mẫu đúng là $e^{2a_t}$. Hệ số này bằng 2 như trong bài
-giảng Princeton \src{1} khi $\varepsilon_t=1/3$. Ở các vòng có mức lỗi
-khác, hai bản cập nhật trọng số mẫu theo những tỉ lệ khác nhau.
+Đẳng thức bên trái cho thấy hai nhóm có cùng tổng trọng số sau khi cập nhật.
+Sau chuẩn hóa, nhóm mẫu vừa bị phân loại sai chiếm đúng một nửa tổng trọng số.
+Lỗi càng gần $1/2$ thì $\alpha_t$ càng gần 0, nên cây càng ít ảnh hưởng
+đến dự đoán chung.
 
-\subhead{Một ví dụ về cách mã hóa nhãn}
-Ví dụ GeeksforGeeks \src{8} dùng \texttt{make\_classification} với hai lớp
-và đưa thẳng nhãn $0,1$ vào phép cập nhật mũ. Khi $y_i=0$, tích
-$y_i h_t(x_i)$ luôn bằng 0. Mẫu đó nhận cùng hệ số nhân dù cây đoán
-đúng hay sai. Trong dự án, \texttt{experiment.py} chuyển cả hai lớp sang
-$-1,+1$ trước khi gọi \texttt{fit}, như quy ước của Viblo \src{7}.
-
-Lấy $\varepsilon_t=1/4$ như ở vòng đầu của ví dụ tám điểm. Khi đó
-$a_t=\tfrac12\ln 3\approx 0{,}5493$. Bảng dưới tính hệ số nhân
-$e^{-a_t y_i h_t(x_i)}$ trước chuẩn hóa cho một mẫu thuộc lớp 0.
+\subhead{Vì sao phải đổi nhãn 0 thành $-1$?}
+Ví dụ trên GeeksforGeeks \src{8} dùng trực tiếp nhãn $0,1$ từ
+\texttt{make\_classification} trong công thức mũ. Với $y_i=0$,
+$e^{-a y_i h_t(x_i)}$ luôn bằng 1, kể cả khi dự đoán sai.
+Trong dự án, \texttt{experiment.py} đổi nhãn về $-1,+1$ trước khi gọi
+\texttt{fit}. Bảng dưới xét một mẫu thuộc lớp 0 ở vòng đầu của ví dụ
+tám điểm, khi $\varepsilon_1=1/4$ và $\alpha_1=\tfrac12\ln 3$.
 
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lccc@{}}
 \toprule
-\thd{Mã hóa nhãn và dự đoán} & \thd{Cây đoán đúng} & \thd{Cây đoán sai} & \thd{Tỉ số sai / đúng}\\
+\thd{Cặp nhãn} & \thd{Hệ số khi đúng} & \thd{Hệ số khi sai} & \thd{Tỉ số sai/đúng}\\
 \midrule
-Giữ $0,1$ & $1$ & $1$ & $1$\\
-Đổi sang $-1,+1$ & $1/\sqrt{3}\approx 0{,}5774$ & $\sqrt{3}\approx 1{,}7321$ & $3$\\
+$0,1$ & $1$ & $1$ & $1$\\
+$-1,+1$ & $1/\sqrt{3}\approx 0{,}5774$ & $\sqrt{3}\approx 1{,}7321$ & $3$\\
 \bottomrule
 \end{tabular*}
 
-\subhead{Đối chiếu với mã Python}
-Viblo \src{7} và GeeksforGeeks \src{8} truyền trọng số mẫu cho cây
-\texttt{DecisionTreeClassifier} sâu một tầng. Dự án dùng cây này cho mô hình
-đối chiếu. Hai bản tự cài tìm ngưỡng bằng \texttt{StumpSearch}.
+\subhead{Đối chiếu với mã nguồn}
+Hàm \texttt{fit} trong \texttt{adaboost.py} tham khảo cách tính lỗi và cập nhật
+trọng số của Cao Minh Hiếu \src{7}. Vòng huấn luyện và cách cộng phiếu trong
+\texttt{predict} dựa trên ví dụ GeeksforGeeks \src{8}. Cả hai bài dùng
+\texttt{DecisionTreeClassifier} của scikit-learn.
 
-GeeksforGeeks cộng $10^{-10}$ vào mẫu số khi tính trọng số cây để tránh
-chia cho 0. Trong \texttt{adaboost.py}, bản chuẩn kiểm tra riêng trường hợp
-$\varepsilon_t=0$ và dừng sau khi thêm cây hoàn hảo. Với
-$0<\varepsilon_t<1/2$, mã giữ nguyên công thức logarit ở trên.
+Trong dự án, hai phiên bản đều tự tìm ngưỡng bằng \texttt{StumpSearch}.
+Khi gặp một cây có lỗi bằng 0, bản chuẩn dừng ngay sau khi thêm cây đó.
+Ví dụ GeeksforGeeks xử lý phép chia cho 0 bằng cách cộng $10^{-10}$ vào
+mẫu số khi tính $\alpha_t$.
 
-Kiểm thử \texttt{test\_standard\_exponential\_update} tính lại trọng số bằng
-hàm mũ trong 12 vòng trên tám điểm. Sau chuẩn hóa, kết quả ở cả 12 vòng đều
-khớp với cách chỉ nhân trọng số của các mẫu sai.
+Cả 8 kiểm thử trong \texttt{test\_adaboost.py} đều đạt. Trên 30 bộ dữ liệu
+ngẫu nhiên, cách tìm ngưỡng bằng tổng tích lũy cho cùng mức lỗi với tìm kiếm
+vét cạn. Một kiểm thử khác chỉ nhân trọng số mẫu sai với
+$e^{2\alpha_t}=(1-\varepsilon_t)/\varepsilon_t$. Sau chuẩn hóa, kết quả
+khớp với cách dùng hàm mũ trong cả 12 vòng trên tám điểm.
 
 \newpage
-\pagetitle{03}{Kiểm tra ví dụ tám điểm}
+\pagetitle{03}{Ba vòng đầu trên tám điểm}
 
-Mỗi điểm trong \texttt{data/lecture.csv} được đọc từ lưới tọa độ ở trang 25
-của bài giảng \src{1}. Bốn mẫu đầu có nhãn 0, bốn mẫu sau có nhãn 1.
-Các số từ 1 đến 8 trong hình chỉ thứ tự dòng dữ liệu. Ví dụ này dùng để
-kiểm tra phép tính trên tập huấn luyện.
+Tệp \texttt{data/lecture.csv} ghi lại tám điểm trên hình ở trang 25 của bài giảng
+\src{1}. Để tiện đối chiếu, hình và bảng dưới đây dùng lại nhãn 0 và 1.
+Trong mã, hai nhãn này lần lượt là $-1$ và $+1$.
 
-\subhead{Ba cây đầu tiên của bản rút gọn}
+\subhead{Ba cây của bản rút gọn}
 \includegraphics[width=\linewidth]{results/demo.png}
-\note{\labeltext{Hình 2.} Hình vuông xanh chỉ nhãn 0, hình tròn cam chỉ nhãn 1.
-Màu nền biểu diễn dự đoán của từng cây. Diện tích ký hiệu tỉ lệ với trọng số
-trước vòng đó. Trục ngang là $x$, trục dọc là $y$.}
+\note{\labeltext{Hình 2.} Số trên mỗi điểm là thứ tự mẫu trong tệp. Hình vuông xanh
+mang nhãn 0, hình tròn cam mang nhãn 1. Màu nền là dự đoán của riêng cây ở vòng đó.
+Điểm càng lớn thì trọng số khi bắt đầu vòng càng cao.}
 
-\subhead{Theo dõi trọng số qua từng vòng}
+\subhead{Từ lỗi của từng cây đến dự đoán chung}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}clccc@{}}
 \toprule
-\thd{Vòng} & \thd{Điều kiện dự đoán 1} & \thd{Lỗi cây $\varepsilon_t$} &
-\thd{Trọng số sau chuẩn hóa} & \thd{Tổ hợp đúng}\\
+\thd{Vòng} & \thd{Cây dự đoán 1 khi} & \thd{Lỗi $\varepsilon_t$} &
+\thd{Trọng số sau vòng $t$} & \thd{Số mẫu đúng}\\
 \midrule
 1 & $x\leq 1{,}5$ & $2/8$ & $(1,1,1,1,1,1,2,2)/10$ & $6/8$\\
 2 & $x\leq 4{,}5$ & $3/10$ & $(2,2,2,1,1,1,2,2)/13$ & $6/8$\\
 3 & $y>3{,}5$ & $4/13$ & $(2,2,2,2,1,2,4,2)/17$ & $7/8$\\
 \bottomrule
 \end{tabular*}
+\note{Cột $\varepsilon_t$ tính cho riêng cây thứ $t$ với trọng số đầu vòng.
+Cột cuối đếm số mẫu mà cả mô hình dự đoán đúng sau khi thêm cây đó.}
 
-Trang 25 giữ mẫu số 8 để minh họa phép nhân đôi. Mã thực hiện cả bước chuẩn
-hóa ở trang 24. Chẳng hạn, sau vòng 1, tổng trọng số thô bằng $10/8$.
-Chia từng phần tử cho tổng này biến $2/8$ thành $2/10$ ở mẫu 7 và 8.
-Tỉ số giữa hai trọng số bất kỳ vẫn giữ nguyên, nên thứ tự các cây theo
-lỗi có trọng số cũng giữ nguyên.
+\textbf{Vòng 1.} Cây đầu sai ở hai điểm 7 và 8. Sau khi nhân đôi trọng số
+của hai điểm này, tổng trọng số tăng từ 1 lên $10/8$. Hình minh họa ở trang 25
+giữ nguyên mẫu số 8 cho dễ theo dõi. Mã thực hiện bước chuẩn hóa ở trang 24
+nên trọng số của mỗi điểm này là $(2/8)/(10/8)=1/5$.
 
-Ở vòng 3, ngưỡng $x=1{,}5$ và $y=3{,}5$ đều cho lỗi $4/13$.
-Mã ưu tiên cột có chỉ số lớn hơn khi lỗi bằng nhau trong phạm vi $10^{-12}$,
-sau đó ưu tiên ngưỡng nhỏ hơn. Quy ước này chọn $y$ như hình trong bài giảng.
-Trên lưới số nguyên, $x>1{,}5$ và $x\geq 1{,}5$ cho cùng kết quả.
+\textbf{Vòng 2.} Cây thứ hai sửa được cả hai lỗi trên nhưng lại sai ở
+các điểm 1, 2 và 3. Hai cây bỏ phiếu trái nhau ở cả năm điểm này.
+Khi hòa, mô hình chọn nhãn 0 nên vẫn sai ở hai điểm 7 và 8.
 
-Sau ba vòng, chỉ mẫu 7 tại $(3,2)$ còn bị tổ hợp phân loại sai. Hai cây
-ở vòng 1 và 3 dự đoán 0, trong khi nhãn thật là 1. Đây cũng là mẫu có
-trọng số lớn nhất sau vòng 3, bằng $4/17$.
+\textbf{Vòng 3.} Hai ngưỡng $x=1{,}5$ và $y=3{,}5$ cùng cho lỗi $4/13$.
+Khi chênh lệch không quá $10^{-12}$, mã ưu tiên cột có chỉ số lớn hơn,
+rồi đến ngưỡng nhỏ hơn. Cây thứ ba chia theo $y$ như trong bài giảng.
+Ở điểm 7 tại $(3,2)$, ba cây lần lượt bỏ phiếu $0,1,0$ nên mô hình vẫn
+dự đoán 0 dù nhãn thật là 1.
 
-\subhead{Nếu dùng hệ số thích nghi thì sao?}
-Cây đầu có lỗi $1/4$, nên bản chuẩn nhân trọng số mẫu sai với 3.
-Mỗi mẫu 7 và 8 nhận $1/4$ thay vì $1/5$. Cây thứ hai vẫn tách ở
-$x=4{,}5$, nhưng lỗi giảm từ $3/10$ xuống $1/4$. Cả hai bản cùng đoán
-đúng 7 trong 8 điểm sau ba vòng dù các phân phối trọng số đã khác nhau.
-Tệp \texttt{results/demo.csv} ghi lại cả sáu bước để kiểm tra.
+\subhead{Cùng ngưỡng, khác trọng số}
+Bản chuẩn cũng chọn ba ngưỡng trên. Sau vòng đầu, mỗi điểm 7 và 8 có
+trọng số $1/4$ thay vì $1/5$. Ở vòng 2, hai phiên bản cùng phân loại sai các điểm 1, 2 và 3.
+Tổng trọng số của ba điểm này là $1/4$ ở bản chuẩn và $3/10$ ở bản rút gọn. Sau ba vòng, cả hai cùng đúng 7/8 điểm (xem \texttt{results/demo.csv}).
 
 \newpage
 \pagetitle{04}{Kết quả đánh giá chéo}
 
-\subhead{Thiết kế thí nghiệm}
-\texttt{StratifiedKFold} \src{6} xáo trộn dữ liệu với hạt giống 226 và chia
-thành năm phần có tỉ lệ lớp gần như nhau. Mỗi lượt dùng bốn phần để huấn luyện,
-một phần để kiểm tra. Mọi phương pháp nhận cùng các phần chia. Mỗi mẫu
-được kiểm tra đúng một lần ở mỗi mốc $T$. Chương trình chỉ tìm ngưỡng trên
-tập huấn luyện và giữ nguyên thang đo của từng cột.
+\subhead{Cách chia dữ liệu}
+\texttt{StratifiedKFold} chia mỗi bộ dữ liệu thành năm phần (\emph{fold})
+có tỉ lệ hai lớp gần như nhau \src{6}. Chương trình dùng
+\texttt{shuffle=True} và \texttt{random\_state=226}. Mỗi lượt, cả bốn phương pháp
+dùng chung bốn phần để huấn luyện và phần còn lại để kiểm tra. Sau năm lượt,
+mỗi mẫu có đúng một dự đoán trên tập kiểm tra ở mỗi mốc $T$.
 
-Mốc so sánh chính là $T=101$. Các mốc lẻ từ 1 đến 101 cho thấy quá trình
-học và tránh hòa phiếu ở bản rút gọn. Dòng \emph{một cây} là cây đầu tiên
-của hai bản tự cài. Dòng \emph{chuẩn, phiếu đều} dùng các cây mà bản chuẩn
-đã học, với phiếu của từng cây được đặt lại bằng 1 khi dự đoán.
+Dòng \emph{Một cây} dùng cây đầu tiên, chung cho hai phiên bản. Bốn dòng
+còn lại ghi kết quả sau 101 vòng. Phương án \texttt{uniform} dùng lại các cây
+của bản chuẩn và cho mỗi cây một phiếu khi dự đoán.
 
-Độ chính xác là tỉ lệ mẫu đúng. Điểm $F_1$ của lớp dương cân bằng độ chính xác
-của dự đoán dương với khả năng tìm đủ mẫu dương. Với $TP,TN$ là số dự đoán
-dương và âm đúng, $FP,FN$ là số dự đoán dương và âm sai, ta có
+\subhead{Cách đọc bảng}
+Cột Huấn luyện và Kiểm tra ghi tỉ lệ dự đoán đúng (\emph{accuracy}).
+Với Ionosphere, \emph{precision} là tỉ lệ tín hiệu thực sự tốt trong số các tín hiệu
+mà mô hình nhận là tốt. \emph{Recall} là tỉ lệ tín hiệu tốt mà mô hình tìm được.
+Điểm $F_1$ là trung bình điều hòa của precision và recall trên tập kiểm tra.
 \[
-   \mathrm{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN},
-   \qquad F_1=\frac{2TP}{2TP+FP+FN}.
+ \mathrm{Accuracy}=\frac{TP+TN}{TP+TN+FP+FN},\qquad
+ F_1=\frac{2TP}{2TP+FP+FN}.
 \]
+$TP$ và $TN$ đếm các mẫu dương và âm được phân loại đúng. $FP$ đếm
+mẫu âm bị gán nhãn dương, còn $FN$ đếm mẫu dương bị bỏ sót.
 
-\subhead{Một cây so với tổ hợp 101 cây}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
 \thd{Phương pháp} & \thd{Huấn luyện (\%)} & \thd{Kiểm tra (\%)} &
@@ -295,40 +303,39 @@ dương và âm đúng, $FP,FN$ là số dự đoán dương và âm sai, ta có
 \multicolumn{6}{@{}l}{\labeltext{Banknote Authentication}\quad\small 1\,348 mẫu}\\
 Một cây                & 85,87 & $84{,}94 \pm 0{,}69$ & 83,99 & 126 & 77\\
 Bản rút gọn            & 100,00 & $99{,}48 \pm 0{,}50$ & 99,43 & 4 & 3\\
-Chuẩn, phiếu đều       & 100,00 & $99{,}48 \pm 0{,}50$ & 99,43 & 4 & 3\\
+Chuẩn, mỗi cây một phiếu       & 100,00 & $99{,}48 \pm 0{,}50$ & 99,43 & 4 & 3\\
 AdaBoost chuẩn         & 100,00 & $99{,}55 \pm 0{,}61$ & 99,51 & 3 & 3\\
 scikit-learn           & 100,00 & $99{,}41 \pm 0{,}56$ & 99,35 & 5 & 3\\
 \midrule
 \multicolumn{6}{@{}l}{\labeltext{Ionosphere}\quad\small 350 mẫu}\\
 Một cây                & 83,79 & $79{,}43 \pm 3{,}44$ & 85,77 & 64 & 8\\
 Bản rút gọn            & 100,00 & $88{,}86 \pm 2{,}35$ & 91,71 & 29 & 10\\
-Chuẩn, phiếu đều       & 100,00 & $89{,}14 \pm 0{,}78$ & 91,80 & 26 & 12\\
+Chuẩn, mỗi cây một phiếu       & 100,00 & $89{,}14 \pm 0{,}78$ & 91,80 & 26 & 12\\
 AdaBoost chuẩn         & 100,00 & $89{,}43 \pm 2{,}96$ & 92,16 & 29 & 8\\
 scikit-learn           & 100,00 & $92{,}57 \pm 3{,}26$ & 94,43 & 21 & 5\\
 \bottomrule
 \end{tabular*}
-\note{\labeltext{Bảng kết quả.} Hai cột độ chính xác và $F_1$ dùng trung bình cộng
-của năm lượt. Dấu $\pm$ chỉ độ lệch chuẩn mẫu giữa các lượt kiểm tra, tính bằng
-điểm phần trăm. FP và FN là tổng trên năm phần kiểm tra.}
+\note{Các tỉ lệ là trung bình cộng của năm lượt. Dấu $\pm$ chỉ độ lệch chuẩn mẫu
+của tỉ lệ đúng trên năm tập kiểm tra, tính bằng điểm phần trăm. $FP$ và $FN$ là tổng
+số lỗi qua năm lượt. Xem \texttt{results/folds.csv} để đối chiếu từng lượt.}
 
-\subhead{Loại lỗi nào giảm nhiều nhất?}
-Trên Ionosphere, một cây gán nhầm 64 tín hiệu xấu thành tốt. Bản chuẩn
-giảm con số này xuống 29, trong khi số tín hiệu tốt bị bỏ sót vẫn là 8.
-Trên Banknote, cả hai loại lỗi đều giảm rõ rệt, từ 126 và 77 xuống còn
-3 và 3. Tệp \texttt{results/folds.csv} cho phép kiểm tra từng lượt.
-
+\subhead{Chênh lệch số lỗi giữa hai phiên bản}
+Ở vòng 101 trên Ionosphere, bản rút gọn sai 39 mẫu và bản chuẩn sai 37.
+Đối chiếu từng cặp dự đoán từ \texttt{staged\_predict} cho thấy hai bản
+gán nhãn khác nhau cho \textbf{14 mẫu}. Trong đó, 8 mẫu chỉ bản chuẩn dự đoán
+đúng và 6 mẫu chỉ bản rút gọn dự đoán đúng.
 
 \newpage
-\pagetitle{05}{Thảo luận và kết luận}
+\pagetitle{05}{Ảnh hưởng của hai loại trọng số}
 
-\subhead{Trọng số mẫu và trọng số phiếu tác động ra sao?}
-Ba cột kết quả dưới đây ghi độ chính xác kiểm tra trung bình (\%). Hai cột
-đầu dùng phiếu đều và thay đổi cách cập nhật trọng số mẫu. Hai cột cuối
-dùng cùng các cây và thay đổi cách bỏ phiếu.
+Bảng dưới ghi tỉ lệ dự đoán đúng trung bình trên tập kiểm tra (\%).
+Hai cột kết quả đầu dùng cùng cách bỏ phiếu. Hai cột cuối dùng cùng các cây.
+Ba cột lần lượt ứng với \texttt{lecture}, \texttt{uniform} và \texttt{standard}
+trong \texttt{results/summary.csv}.
 
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-\thd{Dữ liệu} & \thd{Số cây} & \thd{Rút gọn} & \thd{Chuẩn, phiếu đều} & \thd{Chuẩn}\\
+\thd{Dữ liệu} & \thd{Số cây} & \thd{Rút gọn} & \thd{Chuẩn, mỗi cây một phiếu} & \thd{Chuẩn}\\
 \midrule
 Banknote   & 5  & 90,13 & 94,22 & 94,22\\
 Banknote   & 21 & 97,48 & 98,96 & 98,00\\
@@ -337,56 +344,58 @@ Ionosphere & 21 & 86,00 & 87,14 & 88,86\\
 \bottomrule
 \end{tabular*}
 
-Trên Banknote tại $T=5$, mức tăng chủ yếu đến từ việc cập nhật trọng số mẫu.
-Khi giữ nguyên năm cây của bản chuẩn, hai cách bỏ phiếu có cùng độ chính xác.
-Trên Ionosphere, phiếu có trọng số cho kết quả thấp hơn phiếu đều tại $T=5$
-nhưng cao hơn tại $T=21$. Hiệu quả của cách bỏ phiếu phụ thuộc vào tập cây.
+Với 5 cây trên Banknote, đổi cách cập nhật trọng số mẫu đã nâng tỉ lệ đúng
+từ 90,13\% lên 94,22\%. Gán trọng số cho từng cây khi bỏ phiếu không làm
+thay đổi dự đoán nào ở mốc này.
 
-\subhead{Đối chiếu với thư viện và giới hạn}
-Mô hình đối chiếu dùng SAMME trong scikit-learn 1.7.2 với tốc độ học 1
-và cây sâu một tầng \src{6}. Cây thư viện tối ưu mức giảm độ hỗn tạp Gini,
-còn \texttt{StumpSearch} tối thiểu hóa lỗi phân loại có trọng số.
-Hai tiêu chí có thể chọn ngưỡng khác nhau ngay từ vòng đầu. Trên Ionosphere,
-thư viện đạt 92,57\% ở vòng 101, cao hơn 89,43\% của bản chuẩn tự cài.
+Trên Ionosphere, khi 21 cây bỏ phiếu có trọng số, số tín hiệu tốt bị bỏ sót
+giảm từ 16 xuống 7. Số tín hiệu xấu bị nhận nhầm là tốt tăng từ 29 lên 32.
+Tổng số lỗi giảm từ 45 xuống 39.
 
-Cả hai bản tự cài đều cải thiện so với một cây trên hai bộ dữ liệu.
-Tuy nhiên, trên Ionosphere, bản rút gọn đạt 90,00\% ở vòng 51 rồi giảm
-xuống 88,86\% ở vòng 101 dù độ chính xác huấn luyện đều là 100\%.
-Chỉ một lần chia năm phần trên hai bộ dữ liệu chưa đủ để kết luận
-bản nào tốt hơn nói chung. Nếu cần chọn $T$, có thể dùng thêm vòng
-đánh giá chéo bên trong từng tập huấn luyện.
+\subhead{Đối chiếu với scikit-learn}
+Ở vòng 101 trên Ionosphere, \texttt{AdaBoostClassifier} đạt 92,57\%, còn
+bản chuẩn tự cài đạt 89,43\%. Thí nghiệm dùng scikit-learn 1.7.2, thuật toán SAMME,
+\texttt{learning\_rate=1} và cây có \texttt{max\_depth=1} \src{6}.
+Cây của thư viện chọn ngưỡng làm giảm \emph{Gini impurity} nhiều nhất,
+tức là ưu tiên cách chia ít trộn lẫn hai lớp ở các nút con.
+\texttt{StumpSearch} chọn ngưỡng theo lỗi phân loại có trọng số.
+
+\subhead{Chọn số cây}
+Trên cả hai bộ dữ liệu, hai phiên bản với 101 cây đều cho kết quả tốt hơn
+một cây đơn lẻ. Tuy vậy, trên Ionosphere, bản rút gọn phân loại đúng toàn bộ
+tập huấn luyện ở cả vòng 51 và 101, trong khi tỉ lệ đúng trên tập kiểm tra
+giảm từ 90,00\% xuống 88,86\%. Thí nghiệm chỉ dùng một cách chia dữ liệu.
+Nếu cần chọn $T$, nên đánh giá chéo thêm trên từng tập huấn luyện và dành
+tập kiểm tra để đánh giá mô hình sau khi đã chọn $T$.
 
 \subhead{Nguồn mã, dữ liệu và tài liệu tham khảo}
 {\small\setlength{\parskip}{3.5pt}
-OpenAI Codex viết mã Python và kiểm thử dựa trên \src{1}--\src{3}.
-Các bài \src{7} và \src{8} dùng để đối chiếu công thức và cách cài đặt.
-NumPy xử lý mảng, Matplotlib vẽ hình, scikit-learn chia tập và cung cấp mô hình đối chiếu.
-Hai tệp UCI được giữ nguyên theo giấy phép \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+Mã nguồn dựa trên \src{1}--\src{3} và tham khảo cách cài đặt ở \src{7} và \src{8}.
+NumPy xử lý mảng, Matplotlib vẽ hình, scikit-learn chia dữ liệu và huấn luyện
+mô hình đối chiếu. Codex hỗ trợ viết mã, kiểm thử và soạn báo cáo.
 
 \refentry{1}{Pedro Paredes (2026).
 \href{https://www.cs.princeton.edu/courses/archive/spring26/cos226/lectures/99MultiplicativeWeights.pdf}{\emph{Multiplicative Weights}}.
-Princeton, COS 226, học kỳ xuân, tr. 23--25. Nguồn thuật toán rút gọn và tọa độ tám mẫu.}
+Princeton, COS 226, Spring 2026, tr. 23--25.}
 \refentry{2}{Y. Freund và R. E. Schapire (1997).
 \href{https://doi.org/10.1006/jcss.1997.1504}{\emph{A Decision-Theoretic Generalization of On-Line Learning and an Application to Boosting}}.
 Journal of Computer and System Sciences, 55(1), 119--139.}
 \refentry{3}{R. E. Schapire (2013).
 \href{https://www.schapire.net/papers/explaining-adaboost.pdf}{\emph{Explaining AdaBoost}}.
-Empirical Inference, tr. 37--52, hình 1. Công thức nhị phân cho bản chuẩn.}
+Empirical Inference, tr. 37--52, hình 1.}
 \refentry{4}{V. Lohweg (2012).
-\href{https://doi.org/10.24432/C55P57}{\emph{Banknote Authentication}}. UCI Machine Learning Repository.
-DOI 10.24432/C55P57.}
+\href{https://doi.org/10.24432/C55P57}{\emph{Banknote Authentication}}. UCI, DOI 10.24432/C55P57.}
 \refentry{5}{V. Sigillito, S. Wing, L. Hutton và K. Baker (1989).
-\href{https://doi.org/10.24432/C5W01B}{\emph{Ionosphere}}. UCI Machine Learning Repository.
-DOI 10.24432/C5W01B.}
+\href{https://doi.org/10.24432/C5W01B}{\emph{Ionosphere}}. UCI, DOI 10.24432/C5W01B.}
 \refentry{6}{Tài liệu scikit-learn 1.7.2 về
 \href{https://scikit-learn.org/1.7/modules/generated/sklearn.model_selection.StratifiedKFold.html}{StratifiedKFold},
 \href{https://scikit-learn.org/1.7/modules/generated/sklearn.ensemble.AdaBoostClassifier.html}{AdaBoostClassifier} và
 \href{https://scikit-learn.org/1.7/modules/generated/sklearn.tree.DecisionTreeClassifier.html}{DecisionTreeClassifier}.}
 \refentry{7}{Cao Minh Hiếu (02/07/2021).
 \href{https://viblo.asia/p/adaboost-buoc-di-dau-cua-boosting-gAm5yrGwKdb}{\emph{AdaBoost - Bước đi đầu của Boosting}}.
-Viblo. Hàm mất mát mũ và trọng số của cây.}
+Viblo, mục 2.2--2.3.}
 \refentry{8}{GeeksforGeeks (cập nhật 03/09/2025).
 \href{https://www.geeksforgeeks.org/machine-learning/implementing-the-adaboost-algorithm-from-scratch/}{\emph{Implementing the AdaBoost Algorithm From Scratch}}.
-Mục 3--5 về huấn luyện, dự đoán và dữ liệu minh họa.}
+Mục 3--5.}
 }
 \end{document}
